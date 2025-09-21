@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Quiz System</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    .hidden { display: none; }
+    .container { max-width: 600px; margin: auto; }
+    .question { margin: 15px 0; }
+    button { padding: 8px 15px; margin-top: 10px; }
+    #timer { font-weight: bold; color: red; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Login Section -->
+  <div id="loginSection">
+    <h2>Login</h2>
+    <input type="text" id="name" placeholder="Enter Name"><br><br>
+    <input type="email" id="email" placeholder="Enter Email"><br><br>
+    <button onclick="login()">Login</button>
+  </div>
+
+  <!-- Quiz Section -->
+  <div id="quizSection" class="hidden">
+    <h2>Quiz</h2>
+    <div id="timer">20:00</div>
+    <form id="quizForm">
+      <div class="question">
+        <p>1. 2 + 2 = ?</p>
+        <label><input type="radio" name="q1" data-correct="false">3</label>
+        <label><input type="radio" name="q1" data-correct="true">4</label>
+        <label><input type="radio" name="q1" data-correct="false">5</label>
+      </div>
+      <div class="question">
+        <p>2. Capital of France?</p>
+        <label><input type="radio" name="q2" data-correct="true">Paris</label>
+        <label><input type="radio" name="q2" data-correct="false">London</label>
+        <label><input type="radio" name="q2" data-correct="false">Berlin</label>
+      </div>
+      <!-- Add total 10 questions the same way -->
+      <button type="button" onclick="submitQuiz()">Submit</button>
+    </form>
+  </div>
+
+  <!-- Result Section -->
+  <div id="resultSection" class="hidden">
+    <h2>Result</h2>
+    <p id="scoreDisplay"></p>
+    <p id="attemptDisplay"></p>
+    <button onclick="logout()">Logout</button>
+  </div>
+
+</div>
+
+<script>
+  const START_DATE = new Date("2025-09-15");
+  const END_DATE   = new Date("2025-09-25");
+  let timer, timeLeft;
+
+  function login() {
+    const name = document.getElementById("name").value;
+    const email = document.getElementById("email").value;
+    if (!name || !email) { alert("Enter both name and email"); return; }
+
+    const user = { name, email };
+    localStorage.setItem("user", JSON.stringify(user));
+
+    if (!localStorage.getItem("attemptCount")) {
+      localStorage.setItem("attemptCount", "0");
+    }
+
+    if (!canAttemptQuiz()) {
+      alert("Maximum attempts reached. You cannot take the quiz.");
+      return;
+    }
+
+    document.getElementById("loginSection").classList.add("hidden");
+    document.getElementById("quizSection").classList.remove("hidden");
+    startTimer();
+  }
+
+  function canAttemptQuiz() {
+    const attempts = parseInt(localStorage.getItem("attemptCount")) || 0;
+    return attempts < 10;
+  }
+
+  function isWithinDateRange() {
+    const now = new Date();
+    return now >= START_DATE && now <= END_DATE;
+  }
+
+  function startTimer() {
+    timeLeft = 20 * 60;
+    timer = setInterval(() => {
+      if (timeLeft <= 0) {
+        clearInterval(timer);
+        submitQuiz();
+      } else {
+        timeLeft--;
+        const m = Math.floor(timeLeft / 60);
+        const s = timeLeft % 60;
+        document.getElementById("timer").innerText =
+          `${m}:${s < 10 ? "0" + s : s}`;
+      }
+    }, 1000);
+  }
+
+  function submitQuiz() {
+    clearInterval(timer);
+    const answers = document.querySelectorAll("input[type=radio]:checked");
+    let score = 0;
+    answers.forEach(ans => {
+      if (ans.dataset.correct === "true") score++;
+    });
+
+    if (!isWithinDateRange()) score = Math.floor(score / 2);
+
+    let attempts = parseInt(localStorage.getItem("attemptCount")) || 0;
+    attempts++;
+    localStorage.setItem("attemptCount", attempts);
+
+    const results = JSON.parse(localStorage.getItem("quizResults")) || [];
+    results.push({ score, date: new Date().toISOString() });
+    localStorage.setItem("quizResults", JSON.stringify(results));
+
+    document.getElementById("quizSection").classList.add("hidden");
+    document.getElementById("resultSection").classList.remove("hidden");
+    document.getElementById("scoreDisplay").innerText = "Your Score: " + score;
+    document.getElementById("attemptDisplay").innerText =
+      `Attempt ${attempts}/10`;
+  }
+
+  function logout() {
+    localStorage.clear();
+    location.reload();
+  }
+</script>
+</body>
+</html>
